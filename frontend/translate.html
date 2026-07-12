@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Translate | Hindi–Maithili NMT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { background: linear-gradient(180deg, var(--color-teal) 0%, var(--color-teal-dark) 340px, var(--color-bg) 340px); }
+  .site-header { background: rgba(46, 107, 102, 0.92); border-bottom: 1px solid rgba(255,255,255,0.15); }
+  .site-header .brand, .site-header .brand-name { color: #fff; }
+  .site-header .brand-mark { color: #EFE7D8; }
+  .nav-tabs a { color: rgba(255,255,255,0.75); }
+  .nav-tabs a:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  .nav-tabs a.active { background: #fff; color: var(--color-teal-dark); }
+
+  .translate-hero {
+    padding: 48px 0 24px;
+    text-align: center;
+    color: #fff;
+  }
+  .translate-hero h1 { color: #fff; font-size: clamp(1.8rem, 3vw, 2.4rem); }
+  .translate-hero p { color: rgba(255,255,255,0.82); max-width: 50ch; margin: 10px auto 0; }
+
+  .translate-shell {
+    max-width: 920px;
+    margin: 0 auto 80px;
+    padding: 0 24px;
+  }
+
+  .swap-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .lang-pill {
+    background: #fff;
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-weight: 600;
+    color: var(--color-ink);
+    box-shadow: var(--shadow-soft);
+    min-width: 150px;
+    text-align: center;
+  }
+  .swap-btn {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 1.2rem;
+    color: var(--color-teal-dark);
+    box-shadow: var(--shadow-soft);
+    transition: transform 0.2s ease;
+  }
+  .swap-btn:hover { transform: rotate(180deg); }
+
+  .box-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    background: var(--color-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-raised);
+  }
+  @media (max-width: 700px) {
+    .box-pair { grid-template-columns: 1fr; }
+  }
+
+  .translate-box {
+    background: var(--color-surface-raised);
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    min-height: 260px;
+  }
+
+  .box-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-teal-soft);
+    margin-bottom: 14px;
+  }
+
+  #source-text {
+    flex: 1;
+    resize: none;
+    border: none;
+    background: transparent;
+    font-family: var(--font-devanagari);
+    font-size: 1.35rem;
+    line-height: 1.6;
+    color: var(--color-ink);
+    outline: none;
+    min-height: 180px;
+  }
+  #source-text::placeholder { color: #b3a892; font-family: var(--font-body); font-size: 1.05rem; }
+
+  #output-text {
+    flex: 1;
+    font-family: var(--font-devanagari);
+    font-size: 1.35rem;
+    line-height: 1.6;
+    color: var(--color-ink);
+    min-height: 180px;
+  }
+
+  .output-placeholder { color: #b3a892; font-family: var(--font-body); font-size: 1.05rem; }
+
+  .box-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-border);
+  }
+  .char-count { font-size: 0.82rem; color: var(--color-ink-soft); }
+
+  .translate-actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 22px;
+  }
+
+  .status-line {
+    text-align: center;
+    margin-top: 16px;
+    font-size: 0.9rem;
+    color: rgba(255,255,255,0.85);
+    min-height: 1.3em;
+  }
+  .status-line.error { color: #FFD9CC; }
+
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .example-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 22px;
+  }
+  .example-chip {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: #fff;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    font-family: var(--font-devanagari);
+    transition: background 0.15s ease;
+  }
+  .example-chip:hover { background: rgba(255,255,255,0.24); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav-wrap">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">हि / मै</span>
+      <span class="brand-name">Hindi–Maithili NMT</span>
+    </a>
+    <ul class="nav-tabs">
+      <li><a href="index.html">Dashboard</a></li>
+      <li><a href="translate.html" class="active">Translate</a></li>
+      <li><a href="code.html">Code</a></li>
+      <li><a href="methodology.html">Methodology</a></li>
+      <li><a href="metrics.html">Metrics</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <div class="translate-hero">
+    <div class="container">
+      <h1>Translate between Hindi and Maithili</h1>
+      <p>Powered by a knowledge-graph-enhanced sequence-to-sequence model, trained from scratch on Hindi–Maithili sentence pairs.</p>
+      <div class="example-chips" id="example-chips">
+        <span class="example-chip" data-text="तुम्हारा नाम क्या है">तुम्हारा नाम क्या है</span>
+        <span class="example-chip" data-text="मुझे पानी चाहिए">मुझे पानी चाहिए</span>
+        <span class="example-chip" data-text="आज मौसम अच्छा है">आज मौसम अच्छा है</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="translate-shell">
+    <div class="swap-bar">
+      <span class="lang-pill" id="lang-source">Hindi</span>
+      <button class="swap-btn" id="swap-btn" title="Swap languages" aria-label="Swap languages">⇄</button>
+      <span class="lang-pill" id="lang-target">Maithili</span>
+    </div>
+
+    <div class="box-pair">
+      <div class="translate-box">
+        <div class="box-label" id="source-label">Hindi</div>
+        <textarea id="source-text" placeholder="Type or paste Hindi text here…" maxlength="500"></textarea>
+        <div class="box-footer">
+          <span class="char-count"><span id="char-count">0</span> / 500</span>
+          <button class="btn btn-ghost" id="clear-btn" style="padding:6px 14px; font-size:0.85rem;">Clear</button>
+        </div>
+      </div>
+      <div class="translate-box">
+        <div class="box-label" id="target-label">Maithili</div>
+        <div id="output-text"><span class="output-placeholder">Translation will appear here</span></div>
+        <div class="box-footer">
+          <span class="char-count">&nbsp;</span>
+          <button class="btn btn-ghost" id="copy-btn" style="padding:6px 14px; font-size:0.85rem;">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="translate-actions">
+      <button class="btn btn-primary" id="translate-btn">Translate</button>
+    </div>
+    <div class="status-line" id="status-line"></div>
+  </div>
+</main>
+
+<footer class="site-footer" style="border-top-color: var(--color-border); background: var(--color-bg);">
+  <div class="container">
+    <span>Hindi–Maithili NMT · Capstone Project</span>
+    <span>© 2026 Ashish Kumar</span>
+    <span>Built with PyTorch, PyKEEN &amp; FastAPI</span>
+  </div>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="js/translate.js"></script>
+</body>
+</html>

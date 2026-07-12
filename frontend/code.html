@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code | Hindi–Maithili NMT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css">
+<style>
+  .page-hero { padding: 56px 0 28px; }
+  .page-hero p { max-width: 65ch; font-size: 1.05rem; }
+  .section-label { font-weight:700; text-transform:uppercase; font-size:0.82rem; letter-spacing:0.08em; color: var(--color-teal-soft); }
+
+  .notebook-toolbar {
+    position: sticky;
+    top: 72px;
+    z-index: 50;
+    background: var(--color-bg);
+    padding: 12px 0;
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .notebook-meta { font-size: 0.86rem; color: var(--color-ink-soft); }
+
+  .nb-cell {
+    margin-bottom: 18px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+  }
+  .nb-cell-label {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--color-teal-soft);
+    background: var(--color-surface);
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--color-border);
+    font-weight: 600;
+  }
+  .nb-code pre {
+    margin: 0;
+    padding: 18px 20px;
+    background: var(--color-surface-raised);
+    overflow-x: auto;
+    font-size: 0.86rem;
+  }
+  .nb-code code {
+    font-family: var(--font-mono);
+  }
+  .nb-markdown {
+    background: var(--color-surface);
+  }
+  .nb-markdown-content {
+    padding: 18px 20px;
+    white-space: pre-wrap;
+    font-family: var(--font-body);
+    color: var(--color-ink);
+    font-size: 0.95rem;
+  }
+
+  #notebook-container { padding-bottom: 60px; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav-wrap">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">हि / मै</span>
+      <span class="brand-name">Hindi–Maithili NMT</span>
+    </a>
+    <ul class="nav-tabs">
+      <li><a href="index.html">Dashboard</a></li>
+      <li><a href="translate.html">Translate</a></li>
+      <li><a href="code.html" class="active">Code</a></li>
+      <li><a href="methodology.html">Methodology</a></li>
+      <li><a href="metrics.html">Metrics</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <div class="container">
+    <div class="page-hero">
+      <div class="section-label">Source</div>
+      <h1>The full training notebook</h1>
+      <p>Every cell, exactly as used to train both translation directions — data
+         cleaning, knowledge graph embeddings, the seq2seq model, and evaluation.</p>
+    </div>
+
+    <div class="notebook-toolbar">
+      <span class="notebook-meta">FINAL_PROJECT.ipynb · Kaggle · GPU runtime</span>
+      <a href="https://github.com/YOUR-USERNAME/YOUR-REPO" class="btn btn-ghost" style="padding:8px 16px; font-size:0.85rem;">View on GitHub →</a>
+    </div>
+
+    <div id="notebook-container">
+
+<div class="nb-cell nb-code">
+  <div class="nb-cell-label">In [0]</div>
+  <pre><code class="language-python">import pandas as pd
+import re
+
+# -----------------------------
+# LOAD DATA
+# -----------------------------
+df = pd.read_csv(&quot;combined.csv&quot;)
+
+# keep NaN handling correct
+df[&#x27;maithili&#x27;] = df[&#x27;maithili&#x27;].fillna(&quot;&quot;).astype(str)
+df[&#x27;hindi&#x27;] = df[&#x27;hindi&#x27;].fillna(&quot;&quot;).astype(str)
+
+print(df.head())
+print(df.shape[0])
+# -----------------------------
+# CLEAN FUNCTIONS
+# -----------------------------
+def clean_text(text):
+    if not text:
+        return &quot;&quot;
+
+    text = text.strip()
+
+    # remove weird symbols but keep Devanagari + basic punctuation
+    text = re.sub(r&quot;[^\u0900-\u097F\s.,।()0-9\-]&quot;, &quot;&quot;, text)
+
+    # remove extra spaces
+    text = re.sub(r&quot;\s+&quot;, &quot; &quot;, text)
+
+    return text.strip()
+
+
+def is_valid(text):
+    if not text:
+        return False
+
+    # remove rows with too much English noise
+    english_chars = len(re.findall(r&quot;[A-Za-z]&quot;, text))
+    total_chars = len(re.sub(r&quot;\s&quot;, &quot;&quot;, text))  # exclude spaces
+
+    ratio = english_chars / max(total_chars, 1)
+
+    return ratio &lt; 0.2
+
+
+# -----------------------------
+# CREATE CLEAN TRIPLES
+# -----------------------------
+triples = []
+
+# ensure equal length explicitly
+for h, m in zip(df[&#x27;hindi&#x27;].tolist(), df[&#x27;maithili&#x27;].tolist()):
+
+    h = clean_text(h)
+    m = clean_text(m)
+
+    if not h or not m:
+        continue
+
+    if len(h.split()) &lt; 2 or len(m.split()) &lt; 2:
+        continue
+
+    if not is_valid(h) or not is_valid(m):
+        continue
+
+    # forward + reverse
+    h_words = h.split()
+    m_words = m.split()
+    for hw in h_words:
+        for mw in m_words:
+            if hw and mw:
+                triples.append((hw, &quot;translate&quot;, mw))
+                triples.append((mw, &quot;translate_reverse&quot;, hw))
+
+
+# deduplicate (stable)
+triples = list(dict.fromkeys(triples))
+
+# -----------------------------
+# SAVE
+# -----------------------------
+with open(&quot;alignment_triples.tsv&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+    for head, rel, tail in triples:
+        head = head.replace(&quot;\t&quot;, &quot; &quot;).replace(&quot;\n&quot;, &quot; &quot;)
+        tail = tail.replace(&quot;\t&quot;, &quot; &quot;).replace(&quot;\n&quot;, &quot; &quot;)
+        f.write(f&quot;{head}\t{rel}\t{tail}\n&quot;)
+
+print(&quot;✅ Clean sentence pairs:&quot;, len(triples))</code></pre>
+</div>
+
+<div class="nb-cell nb-code">
+  <div class="nb-cell-label">In [1]</div>
+  <pre><code class="language-python">!pip install pykeen --quiet
+
+import numpy as np
+import json
+import torch
+from pykeen.triples import TriplesFactory
+from pykeen.models import TransE, RotatE
+from pykeen.training import SLCWATrainingLoop
+from pykeen.optimizers import Adam
+from torch.optim import Adam as TorchAdam
+import random
+from tqdm import trange
+
+def set_seed(seed=0):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+set_seed(0)
+
+device = torch.device(&quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;)
+print(&quot;Device:&quot;, device)
+if device.type == &quot;cuda&quot;:
+    print(&quot;GPU:&quot;, torch.cuda.get_device_name(0))
+
+triples_factory = TriplesFactory.from_path(&quot;alignment_triples.tsv&quot;)
+print(&quot;Triples loaded:&quot;, triples_factory.num_triples)
+
+EPOCHS = 50
+BATCH_SIZE = 512
+EMB_DIM = 256
+
+def train_model(model_class, name):
+    print(f&quot;Training {name}...&quot;)
+    
+    model = model_class(
+        triples_factory=triples_factory,
+        embedding_dim=EMB_DIM,
+        random_seed=42,
+    ).to(device)
+
+    optimizer = TorchAdam(model.parameters(), lr=1e-3)
+
+    training_loop = SLCWATrainingLoop(
+        model=model,
+        triples_factory=triples_factory,
+        optimizer=optimizer,
+    )
+
+    training_loop.train(
+        triples_factory=triples_factory,
+        num_epochs=EPOCHS,
+        batch_size=BATCH_SIZE,
+    )
+
+    print(f&quot;{name} done.&quot;)
+    return model
+
+model_transe = train_model(TransE, &quot;TransE&quot;)
+model_rotate = train_model(RotatE, &quot;RotatE&quot;)
+
+# ----------------------------
+# EXTRACT EMBEDDINGS
+# ----------------------------
+with torch.no_grad():
+    entity_embeddings_transe = (
+        model_transe.entity_representations[0]()
+        .detach().cpu().numpy()
+    )
+    entity_embeddings_rotate = (
+        model_rotate.entity_representations[0]()
+        .detach().cpu().numpy()
+    )
+
+print(&quot;TransE shape:&quot;, entity_embeddings_transe.shape)
+print(&quot;RotatE shape:&quot;, entity_embeddings_rotate.shape)
+
+assert entity_embeddings_transe.shape == entity_embeddings_rotate.shape
+
+entity_embeddings = (
+    0.5 * entity_embeddings_transe +
+    0.5 * entity_embeddings_rotate
+)
+
+np.save(&quot;entity_embeddings.npy&quot;, entity_embeddings)
+
+entity2id = triples_factory.entity_to_id
+with open(&quot;entity2id.json&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+    json.dump(entity2id, f, ensure_ascii=False)
+
+print(&quot;Saved embeddings shape:&quot;, entity_embeddings.shape)
+print(&quot;Saved entity2id entries:&quot;, len(entity2id))
+print(&quot;Done&quot;)</code></pre>
+</div>
+
+<div class="nb-cell nb-code">
+  <div class="nb-cell-label">In [2]</div>
+  <pre><code class="language-python">!pip install wandb
+import wandb
+wandb.login()
+import gc
+gc.collect()
+torch.cuda.empty_cache()</code></pre>
+</div>
+
+<div class="nb-cell nb-code">
+  <div class="nb-cell-label">In [3]</div>
+  <pre><code class="language-python"># -----------------------------
+# INSTALL
+# -----------------------------
+!pip install -q fasttext sacrebleu jiwer torch torchvision torchaudio tensorflow wandb
+
+import os, json, random
+import numpy as np
+import pandas as pd
+import torch
+import re
+import torch.nn as nn
+from torch.utils.data import Dataset, DataLoader
+from tensorflow.keras.preprocessing.text import Tokenizer
+from tensorflow.keras.preprocessing.sequence import pad_sequences
+from tqdm import tqdm
+import wandb   # ✅ FIX: you were using it but not importing
+
+# -----------------------------
+# xLSTM CHECK
+# -----------------------------
+XLSTM_AVAILABLE = False
+try:
+    from xlstm import xLSTMBlockStack, xLSTMBlockStackConfig
+    XLSTM_AVAILABLE = True
+    print(&quot;Found external xlstm package; will use it.&quot;)
+except Exception:
+    try:
+        from xlstm.xlstm_block_stack import xLSTMBlockStack, xLSTMBlockStackConfig
+        XLSTM_AVAILABLE = True
+        print(&quot;Found external xlstm.xlstm_block_stack; will use it.&quot;)
+    except Exception:
+        XLSTM_AVAILABLE = False
+        print(&quot;No external xlstm found — using fallback xLSTM approximation.&quot;)
+
+# -----------------------------
+# CONFIG
+# -----------------------------
+RANDOM_SEED = 42
+np.random.seed(RANDOM_SEED)
+random.seed(RANDOM_SEED)
+torch.manual_seed(RANDOM_SEED)
+
+DEVICE = torch.device(&quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;)
+print(&quot;Device:&quot;, DEVICE)
+
+KG_DIM = None
+EMB_PROJ_DIM = 256
+HIDDEN_DIM = EMB_PROJ_DIM
+BATCH_SIZE = 32
+EPOCHS = 20
+LR = 1e-3
+DROPOUT = 0.2
+BEAM_WIDTH = 5
+
+# -----------------------------
+# FILE PATHS
+# -----------------------------
+HINDI_CSV = &quot;combined.csv&quot;
+ENTITY_EMB_NPY = &quot;entity_embeddings.npy&quot;
+ENTITY2ID_JSON = &quot;entity2id.json&quot;
+
+# -----------------------------
+# LOAD KG EMBEDDINGS
+# -----------------------------
+if not os.path.exists(ENTITY_EMB_NPY) or not os.path.exists(ENTITY2ID_JSON):
+    raise FileNotFoundError(&quot;❌ KG files missing.&quot;)
+
+entity_embeddings = np.load(ENTITY_EMB_NPY)
+norms = np.linalg.norm(entity_embeddings, axis=1, keepdims=True)
+norms[norms == 0] = 1
+entity_embeddings = entity_embeddings / norms
+with open(ENTITY2ID_JSON, &#x27;r&#x27;, encoding=&#x27;utf-8&#x27;) as f:
+    entity2id = json.load(f)
+
+KG_DIM = int(entity_embeddings.shape[1])
+print(&quot;KG_DIM:&quot;, KG_DIM, &quot;num_entities:&quot;, entity_embeddings.shape[0])
+
+# -----------------------------
+# INIT WANDB
+# -----------------------------
+wandb.init(
+    project=&quot;xlstm_translation_mai&quot;,
+    name=&quot;combined_reverse&quot;,
+    config={
+        &quot;epochs&quot;: EPOCHS,
+        &quot;batch_size&quot;: BATCH_SIZE,
+        &quot;hidden_dim&quot;: HIDDEN_DIM,
+        &quot;proj_dim&quot;: EMB_PROJ_DIM,
+        &quot;dropout&quot;: DROPOUT,
+        &quot;lr&quot;: LR,
+        &quot;kg_dim&quot;: KG_DIM
+    }
+)
+
+# -----------------------------
+# LOAD DATA 
+# -----------------------------
+if not os.path.exists(HINDI_CSV):
+    raise FileNotFoundError(f&quot;{HINDI_CSV} not found.&quot;)
+
+from sklearn.model_selection import train_test_split
+df = pd.read_csv(HINDI_CSV)
+# original data
+
+
+mai_all   = [&quot;starttoken &quot; + str(s).strip() + &quot; endtoken&quot; for s in df[&#x27;maithili&#x27;]]
+hindi_all = [&quot;starttoken &quot; + str(s).strip() + &quot; endtoken&quot; for s in df[&#x27;hindi&#x27;]]
+# split 80-10-10
+mai_train, mai_temp, hin_train, hin_temp = train_test_split(
+    mai_all, hindi_all, test_size=0.2, random_state=42
+)
+
+mai_val, mai_test, hin_val, hin_test = train_test_split(
+    mai_temp, hin_temp, test_size=0.5, random_state=42
+)
+
+# use ONLY train for training
+# TO:
+hindi_sentences = hin_train
+mai_sentences = mai_train
+print(&quot;Sample Hindi:&quot;, hindi_sentences[0])
+print(&quot;Sample Mai:&quot;, mai_sentences[0])
+# -----------------------------
+# Tokenizers &amp; sequences (IMPROVED)
+# -----------------------------
+tokenizer_src = Tokenizer(oov_token=&#x27;&lt;OOV&gt;&#x27;, filters=&#x27;&#x27;, lower=False)
+tokenizer_src.fit_on_texts(hin_train)
+
+
+src_vocab = len(tokenizer_src.word_index) + 1
+
+tokenizer_tgt = Tokenizer(oov_token=&#x27;&lt;OOV&gt;&#x27;, filters=&#x27;&#x27;, lower=False)
+tokenizer_tgt.fit_on_texts(mai_train)
+tgt_vocab = len(tokenizer_tgt.word_index) + 1
+
+enc_seq = tokenizer_src.texts_to_sequences(hindi_sentences)
+dec_seq = tokenizer_tgt.texts_to_sequences(mai_sentences)
+
+# -----------------------------
+# Dynamic max length (BETTER)
+# -----------------------------
+src_lengths = [len(s) for s in enc_seq]
+tgt_lengths = [len(s) for s in dec_seq]
+
+MAX_LEN_SRC = int(np.percentile(src_lengths, 95))
+MAX_LEN_TGT = int(np.percentile(tgt_lengths, 95))
+
+print(&quot;Vocab sizes -&gt; src:&quot;, src_vocab, &quot;tgt:&quot;, tgt_vocab)
+print(&quot;Max lens (raw) -&gt; src:&quot;, max(src_lengths), &quot;tgt:&quot;, max(tgt_lengths))
+print(&quot;Max lens (used) -&gt; src:&quot;, MAX_LEN_SRC, &quot;tgt:&quot;, MAX_LEN_TGT)
+
+# -----------------------------
+# Padding
+# -----------------------------
+enc_data = pad_sequences(enc_seq, maxlen=MAX_LEN_SRC, padding=&#x27;post&#x27;, truncating=&#x27;post&#x27;)
+dec_data = pad_sequences(dec_seq, maxlen=MAX_LEN_TGT, padding=&#x27;post&#x27;, truncating=&#x27;post&#x27;)
+
+# -----------------------------
+# Decoder target shift (CORRECT)
+# -----------------------------
+dec_target = np.zeros_like(dec_data)
+dec_target[:, :-1] = dec_data[:, 1:]
+
+# -----------------------------
+# Build embedding matrices (FIXED)
+# -----------------------------
+rng = np.random.default_rng(RANDOM_SEED)
+
+def build_embedding_matrix(tokenizer, vocab_size, entity2id, entity_embeddings, dim):
+    mat = np.zeros((vocab_size, dim), dtype=np.float32)
+
+    found, not_found = 0, 0
+
+    for word, idx in tokenizer.word_index.items():
+        word_clean = word.strip()
+        ent_idx = entity2id.get(word_clean)
+
+
+        if ent_idx is not None:
+            mat[idx] = entity_embeddings[int(ent_idx)]
+            found += 1
+        else:
+            mat[idx] = rng.normal(0, 0.01, size=(dim,))
+            not_found += 1
+
+    print(f&quot;Embedding coverage: {found}/{found+not_found} words mapped to KG&quot;)
+
+    return mat
+
+enc_emb_matrix = build_embedding_matrix(
+    tokenizer_src, src_vocab, entity2id, entity_embeddings, KG_DIM
+)
+
+dec_emb_matrix = build_embedding_matrix(
+    tokenizer_tgt, tgt_vocab, entity2id, entity_embeddings, KG_DIM
+)
+
+# -----------------------------
+# Dataset / DataLoader
+# -----------------------------
+class TranslationDataset(Dataset):
+    def __init__(self, src, tgt_in, tgt_out):
+        self.src = torch.LongTensor(src)
+        self.tgt_in = torch.LongTensor(tgt_in)
+        self.tgt_out = torch.LongTensor(tgt_out)
+
+    def __len__(self):
+        return len(self.src)
+
+    def __getitem__(self, idx):
+        return self.src[idx], self.tgt_in[idx], self.tgt_out[idx]
+
+
+dataset = TranslationDataset(enc_data, dec_data, dec_target)
+
+dloader = DataLoader(
+    dataset,
+    batch_size=BATCH_SIZE,
+    shuffle=True,
+    drop_last=True   # ✅ stability improvement
+)
+
+enc_val = pad_sequences(
+    tokenizer_src.texts_to_sequences(hin_val),
+    maxlen=MAX_LEN_SRC, padding=&#x27;post&#x27;, truncating=&#x27;post&#x27;
+)
+dec_val = pad_sequences(
+    tokenizer_tgt.texts_to_sequences(mai_val),
+    maxlen=MAX_LEN_TGT, padding=&#x27;post&#x27;, truncating=&#x27;post&#x27;
+)
+dec_val_target = np.zeros_like(dec_val)
+dec_val_target[:, :-1] = dec_val[:, 1:]
+
+val_dataset = TranslationDataset(enc_val, dec_val, dec_val_target)
+val_loader = DataLoader(val_dataset, batch_size=BATCH_SIZE, shuffle=False)
+# -----------------------------
+# Fallback xLSTM approximation (IMPROVED)
+# -----------------------------
+if not XLSTM_AVAILABLE:
+    class xLSTMApproxBlock(nn.Module):
+        &quot;&quot;&quot;
+        Improved approximation of xLSTM:
+        - LSTM + gated modulation
+        - LayerNorm added for stability
+        &quot;&quot;&quot;
+        def __init__(self, input_dim, hidden_dim, dropout=0.0):
+            super().__init__()
+
+            self.lstm = nn.LSTM(input_dim, hidden_dim, batch_first=True)
+
+            # gating projection
+            self.gate_proj = nn.Linear(hidden_dim, hidden_dim)
+
+            # ✅ NEW: LayerNorm (very important for stability)
+            self.norm = nn.LayerNorm(hidden_dim)
+
+            self.dropout = nn.Dropout(dropout)
+
+        def forward(self, x, hx=None):
+            out, (hn, cn) = self.lstm(x, hx)   # (B, T, H)
+
+            gate = torch.sigmoid(self.gate_proj(out))
+            out = out * gate
+
+            # ✅ NEW: normalize after gating
+            out = self.norm(out)
+
+            out = self.dropout(out)
+
+            return out, (hn, cn)
+
+
+    class xLSTMApproxStack(nn.Module):
+        def __init__(self, input_dim, hidden_dim, n_layers=2, dropout=0.1):
+            super().__init__()
+
+            blocks = []
+            cur_in = input_dim
+
+            for i in range(n_layers):
+                blocks.append(
+                    xLSTMApproxBlock(cur_in, hidden_dim, dropout=dropout)
+                )
+                cur_in = hidden_dim
+
+            self.blocks = nn.ModuleList(blocks)
+
+        def forward(self, x):
+            out = x
+
+            for blk in self.blocks:
+                out, _ = blk(out)
+
+            return out  # (B, T, H)
+
+else:
+    # -----------------------------
+    # External xLSTM (safer handling)
+    # -----------------------------
+    try:
+        from xlstm import xLSTMBlockStack as External_xLSTM_BlockStack
+
+        def make_external_blockstack(embedding_dim, num_blocks=2):
+            try:
+                cfg = {
+                    &#x27;embedding_dim&#x27;: embedding_dim,
+                    &#x27;num_blocks&#x27;: num_blocks
+                }
+                block = External_xLSTM_BlockStack(cfg)
+                print(&quot;Using external xLSTM (dict config).&quot;)
+                return block
+
+            except Exception:
+                try:
+                    block = External_xLSTM_BlockStack(embedding_dim, num_blocks)
+                    print(&quot;Using external xLSTM (direct args).&quot;)
+                    return block
+
+                except Exception as e:
+                    print(&quot;External xLSTM failed, fallback triggered:&quot;, e)
+                    return xLSTMApproxStack(embedding_dim, embedding_dim, n_layers=num_blocks)
+
+        External_xLSTM_stack_maker = make_external_blockstack
+
+    except Exception:
+        External_xLSTM_stack_maker = None
+        XLSTM_AVAILABLE = False
+        print(&quot;External xLSTM unusable → fallback will be used.&quot;)
+# -----------------------------
+# Model definition (IMPROVED)
+# -----------------------------
+class Seq2SeqModel(nn.Module):
+    def __init__(self, src_vocab, tgt_vocab, enc_emb_matrix, dec_emb_matrix,
+                 emb_proj_dim=EMB_PROJ_DIM, hidden_dim=HIDDEN_DIM, n_blocks=2, dropout=DROPOUT):
+        super().__init__()
+
+        # -----------------------------
+        # Embeddings (KG initialized)
+        # -----------------------------
+        self.enc_emb = nn.Embedding(src_vocab, enc_emb_matrix.shape[1])
+        self.enc_emb.weight.data.copy_(torch.from_numpy(enc_emb_matrix))
+
+        self.dec_emb = nn.Embedding(tgt_vocab, dec_emb_matrix.shape[1])
+        self.dec_emb.weight.data.copy_(torch.from_numpy(dec_emb_matrix))
+
+        # ✅ Optional: allow fine-tuning (keep True)
+        self.enc_emb.weight.requires_grad = True
+        self.dec_emb.weight.requires_grad = True
+
+        # -----------------------------
+        # Projection
+        # -----------------------------
+        self.enc_proj = nn.Linear(enc_emb_matrix.shape[1], emb_proj_dim)
+        self.dec_proj = nn.Linear(dec_emb_matrix.shape[1], emb_proj_dim)
+
+        # -----------------------------
+        # Encoder / Decoder blocks
+        # -----------------------------
+        self.use_external_xlstm = False
+
+        if XLSTM_AVAILABLE and External_xLSTM_stack_maker is not None:
+            try:
+                self.encoder_blocks = External_xLSTM_stack_maker(emb_proj_dim, n_blocks)
+                self.decoder_blocks = External_xLSTM_stack_maker(emb_proj_dim, n_blocks)
+                self.use_external_xlstm = True
+                print(&quot;Using external xLSTM blocks.&quot;)
+            except Exception as e:
+                print(&quot;External xLSTM failed:&quot;, e)
+                self.encoder_blocks = xLSTMApproxStack(emb_proj_dim, hidden_dim, n_layers=n_blocks, dropout=dropout)
+                self.decoder_blocks = xLSTMApproxStack(emb_proj_dim, hidden_dim, n_layers=n_blocks, dropout=dropout)
+        else:
+            self.encoder_blocks = xLSTMApproxStack(emb_proj_dim, hidden_dim, n_layers=n_blocks, dropout=dropout)
+            self.decoder_blocks = xLSTMApproxStack(emb_proj_dim, hidden_dim, n_layers=n_blocks, dropout=dropout)
+            print(&quot;Using fallback xLSTM stacks.&quot;)
+
+        # -----------------------------
+        # Attention (IMPROVED)
+        # -----------------------------
+        self.attn = nn.MultiheadAttention(
+            embed_dim=hidden_dim,
+            num_heads=8,              # ✅ increased from 4
+            batch_first=True
+        )
+
+        # -----------------------------
+        # Output
+        # -----------------------------
+        self.output_linear = nn.Linear(hidden_dim, tgt_vocab)
+
+        # ✅ LayerNorm for stability
+        self.norm = nn.LayerNorm(hidden_dim)
+
+        self.dropout = nn.Dropout(dropout)
+
+    # -----------------------------
+    # Encoder
+    # -----------------------------
+    def encode(self, src_tokens):
+        emb = self.enc_emb(src_tokens)          # (B, S, KG_DIM)
+        proj = self.enc_proj(emb)               # (B, S, H)
+        proj = self.dropout(proj)
+
+        enc_out = self.encoder_blocks(proj)     # (B, S, H)
+
+        return enc_out
+
+    # -----------------------------
+    # Decoder
+    # -----------------------------
+    def decode(self, enc_out, tgt_tokens, src_tokens):
+        emb = self.dec_emb(tgt_tokens)
+        proj = self.dec_proj(emb)
+        proj = self.dropout(proj)
+
+        dec_out = self.decoder_blocks(proj)     # (B, T, H)
+
+        # -----------------------------
+        # Attention
+        # -----------------------------
+        src_mask = (src_tokens == 0).bool()
+
+        attn_out, _ = self.attn(
+            dec_out, enc_out, enc_out,
+            key_padding_mask=src_mask
+        )
+
+        # ✅ residual connection (VERY IMPORTANT)
+        out = dec_out + attn_out
+
+        # ✅ normalization
+        out = self.norm(out)
+
+        logits = self.output_linear(out)        # (B, T, vocab)
+
+        return logits
+
+    # -----------------------------
+    # Forward
+    # -----------------------------
+    def forward(self, src_tokens, tgt_tokens):
+        enc_out = self.encode(src_tokens)
+        logits = self.decode(enc_out, tgt_tokens, src_tokens)
+        return logits
+
+
+# -----------------------------
+# Instantiate
+# -----------------------------
+model = Seq2SeqModel(
+    src_vocab, tgt_vocab,
+    enc_emb_matrix, dec_emb_matrix,
+    emb_proj_dim=EMB_PROJ_DIM,
+    hidden_dim=HIDDEN_DIM,
+    n_blocks=2,
+    dropout=DROPOUT
+).to(DEVICE)
+
+print(model)
+
+# -----------------------------
+# Loss + Optimizer (IMPROVED)
+# -----------------------------
+criterion = nn.CrossEntropyLoss(
+    ignore_index=0,
+    label_smoothing=0.1   # ✅ NEW (important)
+)
+
+optimizer = torch.optim.AdamW(   # ✅ better than Adam
+    model.parameters(),
+    lr=LR,
+    weight_decay=1e-4
+)
+# -----------------------------
+# Training loop (IMPROVED)
+# -----------------------------
+losses = []
+for epoch in range(1, EPOCHS + 1):
+    model.train()
+    total_loss = 0.0
+    for batch in tqdm(dloader, desc=f&quot;Epoch {epoch}/{EPOCHS}&quot;):
+        src_batch, tgt_in_batch, tgt_out_batch = batch
+        src_batch = src_batch.to(DEVICE)
+        tgt_in_batch = tgt_in_batch.to(DEVICE)
+        tgt_out_batch = tgt_out_batch.to(DEVICE)
+        optimizer.zero_grad()
+        logits = model(src_batch, tgt_in_batch)
+        B, T, V = logits.shape
+        logits_flat = logits.contiguous().view(B * T, V)
+        target_flat = tgt_out_batch.reshape(-1)
+        loss = criterion(logits_flat, target_flat)
+        if torch.isnan(loss):
+            print(&quot;NaN detected — stopping training&quot;)
+            break
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        optimizer.step()
+        total_loss += loss.item()
+
+    avg = total_loss / len(dloader)
+    losses.append(avg)
+
+    # -----------------------------
+    # Validation
+    # -----------------------------
+    model.eval()
+    val_loss = 0.0
+    with torch.no_grad():
+        for batch in val_loader:
+            src_b, tgt_in_b, tgt_out_b = [x.to(DEVICE) for x in batch]
+            logits = model(src_b, tgt_in_b)
+            B, T, V = logits.shape
+            loss_v = criterion(logits.view(B * T, V), tgt_out_b.reshape(-1))
+            val_loss += loss_v.item()
+    avg_val = val_loss / len(val_loader)
+
+    print(f&quot;Epoch {epoch} | Train Loss: {avg:.4f} | Val Loss: {avg_val:.4f}&quot;)
+    wandb.log({&quot;epoch&quot;: epoch, &quot;train_loss&quot;: avg, &quot;val_loss&quot;: avg_val})
+
+# -----------------------------
+# Greedy inference (IMPROVED)
+# -----------------------------
+rev_tgt = {i: w for w, i in tokenizer_tgt.word_index.items()}
+rev_tgt[0] = &quot;&quot;
+def preprocess_text(text):
+    text = str(text).strip()
+    text = re.sub(r&quot;\s+&quot;, &quot; &quot;, text)
+    return text
+def translate_greedy(sentence, max_len=MAX_LEN_TGT):
+    model.eval()
+
+    # ✅ preprocess same as training
+    sentence = preprocess_text(sentence)
+
+    seq = tokenizer_src.texts_to_sequences([sentence])
+    src = pad_sequences(seq, maxlen=MAX_LEN_SRC, padding=&#x27;post&#x27;)
+    src_t = torch.LongTensor(src).to(DEVICE)
+
+    with torch.no_grad():   # ✅ IMPORTANT
+        enc_out = model.encode(src_t)
+
+        start_idx = tokenizer_tgt.word_index.get(&#x27;starttoken&#x27;)
+        if start_idx is None:
+            raise ValueError(&quot;starttoken not found in tokenizer&quot;)
+
+        cur = torch.LongTensor([[start_idx]]).to(DEVICE)
+
+        decoded = []
+
+        for _ in range(max_len):
+            logits = model.decode(enc_out, cur, src_t)
+
+            next_logits = logits[:, -1, :]
+            next_id = int(next_logits.argmax(dim=-1).item())
+
+            word = rev_tgt.get(next_id, &quot;&quot;)
+
+            # stop conditions
+            if word in (&quot;endtoken&quot;, &quot;&quot;, &quot;&lt;OOV&gt;&quot;):
+                break
+
+            decoded.append(word)
+
+            cur = torch.cat(
+                [cur, torch.LongTensor([[next_id]]).to(DEVICE)],
+                dim=1
+            )
+
+    return &quot; &quot;.join(decoded).strip()
+
+
+# -----------------------------
+# Quick test translations
+# -----------------------------
+examples = [
+    &quot;तुम्हारा नाम क्या है?&quot;,
+    &quot;मुझे पानी चाहिए।&quot;,
+    &quot;वह स्कूल जा रहा है।&quot;,
+    &quot;आज मौसम अच्छा है।&quot;
+]
+
+print(&quot;\n--- Examples ---&quot;)
+
+for s in examples:
+    try:
+        print(&quot;HIN:&quot;, s)
+        print(&quot;mai:&quot;, translate_greedy(s))
+    except Exception as e:
+        print(&quot;Translation error:&quot;, e)
+    print()
+
+</code></pre>
+</div>
+
+<div class="nb-cell nb-code">
+  <div class="nb-cell-label">In [4]</div>
+  <pre><code class="language-python"># -----------------------------
+# Evaluate
+# -----------------------------
+!pip install sacrebleu jiwer nltk sentencepiece -q
+
+import sacrebleu
+from sacrebleu.metrics import BLEU, CHRF
+from jiwer import wer, cer
+from nltk.translate.meteor_score import meteor_score
+import nltk
+import sentencepiece as spm
+import matplotlib.pyplot as plt
+
+nltk.download(&quot;wordnet&quot;, quiet=True)
+nltk.download(&quot;omw-1.4&quot;, quiet=True)
+
+# -----------------------------
+# TEST SET EVALUATION
+# -----------------------------
+
+N = min(300, len(hin_test))
+refs, preds = [], []
+
+for mai, hin in zip(mai_test[:N], hin_test[:N]):
+    p = translate_greedy(hin)
+    clean_ref = mai.replace(&quot;starttoken&quot;,&quot;&quot;).replace(&quot;endtoken&quot;,&quot;&quot;).strip()
+    preds.append(p)
+    refs.append(clean_ref)
+# -----------------------------
+# SAMPLE OUTPUTS
+# -----------------------------
+print(&quot;\n--- SAMPLE OUTPUTS ---&quot;)
+for i in range(min(5, len(preds))):
+    print(&quot;HIN:&quot;, hin_test[i])
+    print(&quot;REF:&quot;, refs[i])
+    print(&quot;PRED:&quot;, preds[i])
+    print()
+
+# -----------------------------
+# BLEU FUNCTION
+# -----------------------------
+def compute_bleu_scores(preds, refs):
+    return {
+        &quot;BLEU-1&quot;: BLEU(max_ngram_order=1).corpus_score(preds, [refs]).score,
+        &quot;BLEU-2&quot;: BLEU(max_ngram_order=2).corpus_score(preds, [refs]).score,
+        &quot;BLEU-3&quot;: BLEU(max_ngram_order=3).corpus_score(preds, [refs]).score,
+        &quot;BLEU-4&quot;: BLEU(max_ngram_order=4).corpus_score(preds, [refs]).score,
+    }
+
+# -----------------------------
+# METRICS
+# -----------------------------
+bleu = sacrebleu.corpus_bleu(preds, [refs], smooth_method=&#x27;exp&#x27;)
+bleu_score = bleu.score
+
+word_scores = compute_bleu_scores(preds, refs)
+
+# ✅ chrF and chrF++
+chrf = CHRF(word_order=0)        # chrF
+chrfpp = CHRF(word_order=2)      # chrF++
+
+chrf_score = chrf.corpus_score(preds, [refs]).score
+chrfpp_score = chrfpp.corpus_score(preds, [refs]).score
+
+wer_score = wer(refs, preds)
+cer_score = cer(refs, preds)
+
+meteor_avg = sum(
+    meteor_score([r.split()], p.split())
+    for r, p in zip(refs, preds)
+) / len(refs)
+
+# -----------------------------
+# SUBWORD BLEU
+# -----------------------------
+with open(&quot;spm_input.txt&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+    for line in refs + preds:
+        f.write(line + &quot;\n&quot;)
+
+spm.SentencePieceTrainer.train(
+    input=&quot;spm_input.txt&quot;,
+    model_prefix=&quot;spm&quot;,
+    vocab_size=800,
+    model_type=&quot;bpe&quot;,
+    character_coverage=1.0
+)
+
+sp = spm.SentencePieceProcessor(model_file=&quot;spm.model&quot;)
+
+def sp_encode(texts):
+    return [&quot; &quot;.join(sp.encode(t, out_type=str)) for t in texts]
+
+subword_scores = compute_bleu_scores(sp_encode(preds), sp_encode(refs))
+
+# -----------------------------
+# CHAR BLEU
+# -----------------------------
+def char_level(texts):
+    return [&quot; &quot;.join(list(t)) for t in texts]
+
+char_scores = compute_bleu_scores(char_level(preds), char_level(refs))
+
+# -----------------------------
+# LENGTH STATS
+# -----------------------------
+def avg_len(texts):
+    return sum(len(t.split()) for t in texts) / len(texts)
+
+avg_len_hin = avg_len(hin_test[:N])
+avg_len_mai = avg_len(refs)
+
+# -----------------------------
+# PRINT TABLE
+# -----------------------------
+print(&quot;\n================ BLEU TABLE =================&quot;)
+print(f&quot;{&#x27;Type&#x27;:&lt;15}{&#x27;BLEU-1&#x27;:&lt;10}{&#x27;BLEU-2&#x27;:&lt;10}{&#x27;BLEU-3&#x27;:&lt;10}{&#x27;BLEU-4&#x27;:&lt;10}{&#x27;BLEU&#x27;:&lt;10}&quot;)
+
+print(f&quot;{&#x27;Word-level&#x27;:&lt;15}{word_scores[&#x27;BLEU-1&#x27;]:&lt;10.2f}{word_scores[&#x27;BLEU-2&#x27;]:&lt;10.2f}{word_scores[&#x27;BLEU-3&#x27;]:&lt;10.2f}{word_scores[&#x27;BLEU-4&#x27;]:&lt;10.2f}{bleu_score:&lt;10.2f}&quot;)
+print(f&quot;{&#x27;Subword-level&#x27;:&lt;15}{subword_scores[&#x27;BLEU-1&#x27;]:&lt;10.2f}{subword_scores[&#x27;BLEU-2&#x27;]:&lt;10.2f}{subword_scores[&#x27;BLEU-3&#x27;]:&lt;10.2f}{subword_scores[&#x27;BLEU-4&#x27;]:&lt;10.2f}&quot;)
+print(f&quot;{&#x27;Char-level&#x27;:&lt;15}{char_scores[&#x27;BLEU-1&#x27;]:&lt;10.2f}{char_scores[&#x27;BLEU-2&#x27;]:&lt;10.2f}{char_scores[&#x27;BLEU-3&#x27;]:&lt;10.2f}{char_scores[&#x27;BLEU-4&#x27;]:&lt;10.2f}&quot;)
+
+print(&quot;\nAvg Length Hindi:&quot;, round(avg_len_hin, 2))
+print(&quot;Avg Length mai:&quot;, round(avg_len_mai, 2))
+
+print(&quot;\n========= OTHER METRICS =========&quot;)
+print(&quot;BLEU:&quot;, bleu_score)
+print(&quot;chrF:&quot;, chrf_score)
+print(&quot;chrF++:&quot;, chrfpp_score)   # ✅ added
+print(&quot;WER:&quot;, wer_score)
+print(&quot;CER:&quot;, cer_score)
+print(&quot;METEOR:&quot;, meteor_avg)
+
+# -----------------------------
+# GRAPHS
+# -----------------------------
+
+# Loss vs Epoch
+plt.figure()
+plt.plot(losses)
+plt.title(&quot;Training Loss vs Epochs&quot;)
+plt.xlabel(&quot;Epochs&quot;)
+plt.ylabel(&quot;Loss&quot;)
+plt.grid()
+plt.savefig(&quot;loss_vs_epochs.png&quot;)
+plt.show()
+
+# BLEU breakdown
+plt.figure()
+plt.bar([&quot;B1&quot;,&quot;B2&quot;,&quot;B3&quot;,&quot;B4&quot;], list(word_scores.values()))
+plt.title(&quot;BLEU Breakdown&quot;)
+plt.savefig(&quot;bleu_breakdown.png&quot;)
+plt.show()
+
+# Length distribution
+pred_lens = [len(p.split()) for p in preds]
+ref_lens = [len(r.split()) for r in refs]
+
+plt.figure()
+plt.hist(pred_lens, alpha=0.5, label=&quot;Pred&quot;)
+plt.hist(ref_lens, alpha=0.5, label=&quot;Ref&quot;)
+plt.legend()
+plt.title(&quot;Length Distribution&quot;)
+plt.savefig(&quot;length_distribution.png&quot;)
+plt.show()
+
+# Error distribution
+errors = [abs(len(p.split()) - len(r.split())) for p, r in zip(preds, refs)]
+
+plt.figure()
+plt.hist(errors)
+plt.title(&quot;Length Error Distribution&quot;)
+plt.savefig(&quot;length_error.png&quot;)
+plt.show()
+# -----------------------------
+# EXCEL / PAPER READY TABLE
+# -----------------------------
+print(&quot;\n===== COPY BELOW INTO EXCEL =====&quot;)
+
+print(&quot;Type\tBLEU-1\tBLEU-2\tBLEU-3\tBLEU-4\tBLEU\tchrF\tchrF++\tWER\tCER\tMETEOR&quot;)
+
+print(f&quot;Word-level\t&quot;
+      f&quot;{word_scores[&#x27;BLEU-1&#x27;]:.2f}\t&quot;
+      f&quot;{word_scores[&#x27;BLEU-2&#x27;]:.2f}\t&quot;
+      f&quot;{word_scores[&#x27;BLEU-3&#x27;]:.2f}\t&quot;
+      f&quot;{word_scores[&#x27;BLEU-4&#x27;]:.2f}\t&quot;
+      f&quot;{bleu_score:.2f}\t&quot;
+      f&quot;{chrf_score:.2f}\t&quot;
+      f&quot;{chrfpp_score:.2f}\t&quot;
+      f&quot;{wer_score:.4f}\t&quot;
+      f&quot;{cer_score:.4f}\t&quot;
+      f&quot;{meteor_avg:.4f}&quot;)
+
+print(f&quot;Subword-level\t&quot;
+      f&quot;{subword_scores[&#x27;BLEU-1&#x27;]:.2f}\t&quot;
+      f&quot;{subword_scores[&#x27;BLEU-2&#x27;]:.2f}\t&quot;
+      f&quot;{subword_scores[&#x27;BLEU-3&#x27;]:.2f}\t&quot;
+      f&quot;{subword_scores[&#x27;BLEU-4&#x27;]:.2f}\t&quot;
+      f&quot;-\t-\t-\t-\t-\t-&quot;)
+
+print(f&quot;Char-level\t&quot;
+      f&quot;{char_scores[&#x27;BLEU-1&#x27;]:.2f}\t&quot;
+      f&quot;{char_scores[&#x27;BLEU-2&#x27;]:.2f}\t&quot;
+      f&quot;{char_scores[&#x27;BLEU-3&#x27;]:.2f}\t&quot;
+      f&quot;{char_scores[&#x27;BLEU-4&#x27;]:.2f}\t&quot;
+      f&quot;-\t-\t-\t-\t-\t-&quot;)</code></pre>
+</div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>Hindi–Maithili NMT · Capstone Project</span>
+    <span>© 2026 Ashish Kumar</span>
+    <span>Built with PyTorch, PyKEEN &amp; FastAPI</span>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

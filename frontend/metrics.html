@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metrics | Hindi–Maithili NMT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .page-hero { padding: 56px 0 36px; }
+  .page-hero p { max-width: 65ch; font-size: 1.05rem; }
+
+  .direction-toggle {
+    display: inline-flex;
+    background: var(--color-surface);
+    border-radius: 999px;
+    padding: 4px;
+    margin-top: 20px;
+    gap: 4px;
+  }
+  .direction-toggle button {
+    border: none;
+    background: transparent;
+    padding: 9px 20px;
+    border-radius: 999px;
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--color-ink-soft);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .direction-toggle button.active {
+    background: var(--color-teal);
+    color: #fff;
+  }
+
+  section { padding: 20px 0 56px; }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 900px) { .stat-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .stat-card {
+    padding: 20px 16px;
+    text-align: center;
+  }
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    color: var(--color-teal-dark);
+    font-weight: 600;
+  }
+  .stat-label {
+    font-size: 0.78rem;
+    color: var(--color-ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-top: 4px;
+  }
+
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 36px;
+  }
+  @media (max-width: 760px) { .charts-grid { grid-template-columns: 1fr; } }
+
+  .chart-card { padding: 20px; }
+  .chart-card img { width: 100%; height: auto; border-radius: var(--radius-sm); }
+  .chart-card h4 { font-size: 0.95rem; margin-bottom: 12px; color: var(--color-ink); }
+
+  .chart-missing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    background: var(--color-surface);
+    border-radius: var(--radius-sm);
+    color: var(--color-ink-soft);
+    font-size: 0.88rem;
+    text-align: center;
+    padding: 20px;
+    gap: 8px;
+  }
+
+  .bleu-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+  }
+  .bleu-table th, .bleu-table td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .bleu-table th {
+    color: var(--color-teal-soft);
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .note-box {
+    margin-top: 32px;
+    padding: 20px 24px;
+    background: var(--color-surface);
+    border-left: 3px solid var(--color-teal-soft);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    color: var(--color-ink-soft);
+  }
+  .note-box strong { color: var(--color-ink); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav-wrap">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">हि / मै</span>
+      <span class="brand-name">Hindi–Maithili NMT</span>
+    </a>
+    <ul class="nav-tabs">
+      <li><a href="index.html">Dashboard</a></li>
+      <li><a href="translate.html">Translate</a></li>
+      <li><a href="code.html">Code</a></li>
+      <li><a href="methodology.html">Methodology</a></li>
+      <li><a href="metrics.html" class="active">Metrics</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <div class="container">
+    <div class="page-hero">
+      <div class="section-label" style="color:var(--color-teal-soft); font-weight:700; text-transform:uppercase; font-size:0.82rem; letter-spacing:0.08em;">Evaluation</div>
+      <h1>Model performance</h1>
+      <p>Evaluated on a held-out test set of 300 sentence pairs, using standard NLP translation metrics. Both directions were trained and evaluated independently.</p>
+
+      <div class="direction-toggle">
+        <button id="btn-hin2mai" class="active">Hindi → Maithili</button>
+        <button id="btn-mai2hin">Maithili → Hindi</button>
+      </div>
+    </div>
+
+    <section>
+      <div class="stat-grid" id="stat-grid"></div>
+
+      <div class="bleu-table-wrap">
+        <h3 style="margin-top:32px;">BLEU breakdown by n-gram order</h3>
+        <table class="bleu-table">
+          <thead>
+            <tr><th>BLEU-1</th><th>BLEU-2</th><th>BLEU-3</th><th>BLEU-4</th></tr>
+          </thead>
+          <tbody>
+            <tr id="bleu-row"></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="charts-grid" id="charts-grid"></div>
+
+     
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>Hindi–Maithili NMT · Capstone Project</span>
+    <span>© 2026 Ashish Kumar</span>
+    <span>Built with PyTorch, PyKEEN &amp; FastAPI</span>
+  </div>
+</footer>
+
+<script>
+const METRICS = {
+  hin2mai: {
+    bleu: 37.10, chrf: 49.72, chrfpp: 49.37, wer: 0.5326, cer: 0.4203, meteor: 0.5290,
+    bleu1: 56.72, bleu2: 47.16, bleu3: 41.19, bleu4: 37.10,
+    n: 300,
+    charts: {
+      loss: "assets/images/loss_vs_epochs_hin2mai.png",
+      bleu: "assets/images/bleu_breakdown_hin2mai.png",
+      lengthDist: "assets/images/length_distribution_hin2mai.png",
+      lengthErr: "assets/images/length_error_hin2mai.png",
+    }
+  },
+  mai2hin: {
+    bleu: 23.30, chrf: 43.24, chrfpp: 42.24, wer: 0.6074, cer: 0.4444, meteor: 0.4284,
+    bleu1: 50.33, bleu2: 37.11, bleu3: 28.77, bleu4: 23.30,
+    n: 300,
+    charts: {
+      loss: "assets/images/loss_vs_epochs_mai2hin.png",
+      bleu: "assets/images/bleu_breakdown_mai2hin.png",
+      lengthDist: "assets/images/length_distribution_mai2hin.png",
+      lengthErr: "assets/images/length_error_mai2hin.png",
+    }
+  }
+};
+
+let current = "hin2mai";
+
+function chartCard(title, src) {
+  if (src) {
+    return `<div class="card chart-card"><h4>${title}</h4><img src="${src}" alt="${title}"></div>`;
+  }
+  return `<div class="card chart-card"><h4>${title}</h4>
+    <div class="chart-missing">
+      <span>⚠ Chart pending re-upload</span>
+      <span>This chart wasn't preserved from the original training run for this direction — the underlying numbers are real, this specific plot just needs to be regenerated from source data.</span>
+    </div>
+  </div>`;
+}
+
+function render() {
+  const m = METRICS[current];
+
+  document.getElementById("stat-grid").innerHTML = `
+    <div class="card stat-card"><div class="stat-value">${m.bleu.toFixed(1)}</div><div class="stat-label">BLEU</div></div>
+    <div class="card stat-card"><div class="stat-value">${m.chrf.toFixed(1)}</div><div class="stat-label">chrF</div></div>
+    <div class="card stat-card"><div class="stat-value">${m.chrfpp.toFixed(1)}</div><div class="stat-label">chrF++</div></div>
+    <div class="card stat-card"><div class="stat-value">${(m.wer*100).toFixed(1)}%</div><div class="stat-label">WER</div></div>
+    <div class="card stat-card"><div class="stat-value">${(m.meteor*100).toFixed(1)}%</div><div class="stat-label">METEOR</div></div>
+  `;
+
+  document.getElementById("bleu-row").innerHTML = `
+    <td>${m.bleu1.toFixed(2)}</td><td>${m.bleu2.toFixed(2)}</td><td>${m.bleu3.toFixed(2)}</td><td>${m.bleu4.toFixed(2)}</td>
+  `;
+
+  document.getElementById("charts-grid").innerHTML =
+    chartCard("Training Loss vs Epochs", m.charts.loss) +
+    chartCard("BLEU Breakdown", m.charts.bleu) +
+    chartCard("Length Distribution (Pred vs Ref)", m.charts.lengthDist) +
+    chartCard("Length Error Distribution", m.charts.lengthErr);
+}
+
+document.getElementById("btn-hin2mai").addEventListener("click", (e) => {
+  current = "hin2mai";
+  document.querySelectorAll(".direction-toggle button").forEach(b => b.classList.remove("active"));
+  e.target.classList.add("active");
+  render();
+});
+document.getElementById("btn-mai2hin").addEventListener("click", (e) => {
+  current = "mai2hin";
+  document.querySelectorAll(".direction-toggle button").forEach(b => b.classList.remove("active"));
+  e.target.classList.add("active");
+  render();
+});
+
+render();
+</script>
+</body>
+</html>

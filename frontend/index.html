@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hindi–Maithili Translation | Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .hero {
+    padding: 72px 0 56px;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-teal-dark);
+    background: var(--color-surface);
+    padding: 6px 14px;
+    border-radius: 999px;
+    margin-bottom: 22px;
+  }
+  .hero-scripts {
+    font-family: var(--font-devanagari);
+    font-size: clamp(1.1rem, 2vw, 1.5rem);
+    color: var(--color-teal);
+    margin-bottom: 10px;
+  }
+  .hero h1 { max-width: 15ch; }
+  .hero-sub {
+    max-width: 60ch;
+    font-size: 1.1rem;
+    margin-top: 18px;
+  }
+  .hero-cta {
+    margin-top: 28px;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .author-strip {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 40px;
+    padding-top: 28px;
+    border-top: 1px solid var(--color-border);
+  }
+  .author-avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--color-teal);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .author-name { font-weight: 600; color: var(--color-ink); }
+  .author-role { font-size: 0.88rem; color: var(--color-ink-soft); }
+
+  section { padding: 56px 0; }
+  section.alt { background: var(--color-surface); }
+
+  .section-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-teal-soft);
+    margin-bottom: 10px;
+  }
+
+  .problem-card {
+    padding: 40px;
+    margin-top: 24px;
+  }
+  .problem-card p:last-child { margin-bottom: 0; }
+
+  .objectives-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-top: 28px;
+  }
+  @media (max-width: 760px) {
+    .objectives-grid { grid-template-columns: 1fr; }
+  }
+
+  .objective-card {
+    padding: 28px;
+    position: relative;
+  }
+  .objective-num {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    color: var(--color-teal-soft);
+    opacity: 0.5;
+    line-height: 1;
+    margin-bottom: 10px;
+  }
+  .objective-card h3 { margin-bottom: 8px; font-size: 1.1rem; }
+  .objective-card p { margin: 0; font-size: 0.95rem; }
+
+  .stack-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+  }
+  .stack-pill {
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 0.86rem;
+    font-family: var(--font-mono);
+    color: var(--color-ink);
+  }
+
+  .pages-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-top: 24px;
+  }
+  @media (max-width: 900px) {
+    .pages-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 540px) {
+    .pages-grid { grid-template-columns: 1fr; }
+  }
+  .page-link-card {
+    padding: 24px;
+    text-decoration: none;
+    display: block;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .page-link-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-raised);
+  }
+  .page-link-card h3 { color: var(--color-ink); font-size: 1.05rem; }
+  .page-link-card p { font-size: 0.88rem; margin: 0; }
+  .page-link-icon { font-size: 1.6rem; margin-bottom: 12px; display: block; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav-wrap">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">हि / मै</span>
+      <span class="brand-name">Hindi–Maithili NMT</span>
+    </a>
+    <ul class="nav-tabs">
+      <li><a href="index.html" class="active">Dashboard</a></li>
+      <li><a href="translate.html">Translate</a></li>
+      <li><a href="code.html">Code</a></li>
+      <li><a href="methodology.html">Methodology</a></li>
+      <li><a href="metrics.html">Metrics</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="container">
+      <span class="eyebrow">Capstone Project · Neural Machine Translation</span>
+      <div class="hero-scripts">हिन्दी ↔ मैथिली</div>
+      <h1>Bridging Hindi and Maithili with knowledge-graph-enhanced translation</h1>
+      <p class="hero-sub">
+        A bidirectional neural machine translation system combining sequence-to-sequence
+        modelling with knowledge-graph embeddings, built to address the gap in
+        low-resource Indian dialect translation.
+      </p>
+      <div class="hero-cta">
+        <a href="translate.html" class="btn btn-primary">Try the translator →</a>
+        <a href="metrics.html" class="btn btn-ghost">View evaluation results</a>
+      </div>
+
+      <div class="author-strip">
+        <div class="author-avatar">A</div>
+        <div>
+          <div class="author-name">Ashish Kumar Sant</div>
+          <div class="author-role">Capstone Project · Hindi–Maithili Neural Machine Translation</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="container">
+      <div class="section-label">Problem Statement</div>
+      <h2>Why regional dialect translation is still an open problem</h2>
+      <div class="card problem-card">
+        <p>
+          Existing machine translation systems perform well for high-resource languages
+          but show poor performance when applied to Indian regional dialects due to
+          limited datasets, vocabulary variations, and differences in grammatical
+          structure.
+        </p>
+        <p>
+          Most current neural translation models rely only on data-driven learning and
+          do not effectively capture semantic relationships required for dialect-level
+          translation.
+        </p>
+        <p>
+          There is a need to design a translation system that can handle low-resource
+          dialects by combining modern neural architectures with knowledge-based
+          learning and curriculum learning techniques to achieve better accuracy and
+          stability.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="section-label">Objectives</div>
+      <h2>What this project sets out to do</h2>
+      <div class="objectives-grid">
+        <div class="card objective-card">
+          <div class="objective-num">01</div>
+          <h3>Design a dialect-capable NLP translation system</h3>
+          <p>Develop an NLP-based translation system capable of translating Indian
+             regional dialects into standard languages using sequence-to-sequence and
+             transformer-based architectures.</p>
+        </div>
+        <div class="card objective-card">
+          <div class="objective-num">02</div>
+          <h3>Improve low-resource performance</h3>
+          <p>Incorporate advanced techniques such as extended architectures and
+             knowledge graph learning to improve translation performance for
+             low-resource dialects.</p>
+        </div>
+        <div class="card objective-card">
+          <div class="objective-num">03</div>
+          <h3>Evaluate rigorously</h3>
+          <p>Evaluate the proposed system using standard NLP metrics including BLEU,
+             Word Error Rate (WER), Character Error Rate (CER), METEOR, and ROUGE.</p>
+        </div>
+        <div class="card objective-card">
+          <div class="objective-num">04</div>
+          <h3>Build a scalable framework</h3>
+          <p>Devise a framework that can be extended to multiple Indian dialects and
+             support future research in low-resource language translation.</p>
+        </div>
+      </div>
+
+      <div class="stack-strip">
+        <span class="stack-pill">PyTorch</span>
+        <span class="stack-pill">PyKEEN (TransE + RotatE)</span>
+        <span class="stack-pill">Attention</span>
+        <span class="stack-pill">FastAPI</span>
+        <span class="stack-pill">BLEU · chrF · WER · CER · METEOR</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="container">
+      <div class="section-label">Explore</div>
+      <h2>Everything in this project</h2>
+      <div class="pages-grid">
+        <a href="translate.html" class="card page-link-card">
+          <span class="page-link-icon">⇄</span>
+          <h3>Translate</h3>
+          <p>Live Hindi ↔ Maithili translation</p>
+        </a>
+        <a href="metrics.html" class="card page-link-card">
+          <span class="page-link-icon">◈</span>
+          <h3>Metrics</h3>
+          <p>BLEU, chrF, WER and more, for both directions</p>
+        </a>
+        <a href="methodology.html" class="card page-link-card">
+          <span class="page-link-icon">◎</span>
+          <h3>Methodology</h3>
+          <p>Data flow and system architecture</p>
+        </a>
+        <a href="code.html" class="card page-link-card">
+          <span class="page-link-icon">⌘</span>
+          <h3>Code</h3>
+          <p>Full training notebook</p>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>Hindi–Maithili NMT · Capstone Project</span>
+    <span>© 2026 Ashish Kumar</span>
+    <span>Built with PyTorch, PyKEEN &amp; FastAPI</span>
+  </div>
+</footer>
+
+</body>
+</html>

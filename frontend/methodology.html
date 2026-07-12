@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Methodology | Hindi–Maithili NMT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .page-hero { padding: 56px 0 36px; }
+  .page-hero p { max-width: 65ch; font-size: 1.05rem; }
+  .section-label { font-weight:700; text-transform:uppercase; font-size:0.82rem; letter-spacing:0.08em; color: var(--color-teal-soft); }
+
+  .diagram-frame {
+    margin: 32px 0 56px;
+    padding: 28px;
+  }
+  .diagram-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 340px;
+    background: repeating-linear-gradient(
+      45deg, var(--color-surface), var(--color-surface) 10px,
+      var(--color-bg) 10px, var(--color-bg) 20px
+    );
+    border: 2px dashed var(--color-border);
+    border-radius: var(--radius-md);
+    text-align: center;
+    padding: 32px;
+    gap: 10px;
+  }
+  .diagram-placeholder h3 { color: var(--color-ink); margin-bottom: 4px; }
+  .diagram-placeholder p { max-width: 46ch; font-size: 0.92rem; }
+  .diagram-placeholder code {
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.85rem;
+  }
+
+  .pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-top: 24px;
+  }
+  .pipeline-stage {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 20px;
+    position: relative;
+    padding-bottom: 40px;
+  }
+  .pipeline-stage:last-child { padding-bottom: 0; }
+  .pipeline-stage::before {
+    content: "";
+    position: absolute;
+    left: 27px;
+    top: 56px;
+    bottom: 0;
+    width: 2px;
+    background: var(--color-border);
+  }
+  .pipeline-stage:last-child::before { display: none; }
+
+  .stage-num {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--color-teal);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+    z-index: 1;
+  }
+  .stage-content { padding-top: 8px; }
+  .stage-content h3 { margin-bottom: 8px; }
+  .stage-content p { margin-bottom: 10px; }
+  .stage-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .stage-tag {
+    background: var(--color-surface);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 0.8rem;
+    font-family: var(--font-mono, monospace);
+    color: var(--color-ink-soft);
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav-wrap">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">हि / मै</span>
+      <span class="brand-name">Hindi–Maithili NMT</span>
+    </a>
+    <ul class="nav-tabs">
+      <li><a href="index.html">Dashboard</a></li>
+      <li><a href="translate.html">Translate</a></li>
+      <li><a href="code.html">Code</a></li>
+      <li><a href="methodology.html" class="active">Methodology</a></li>
+      <li><a href="metrics.html">Metrics</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <div class="container">
+    <div class="page-hero">
+      <div class="section-label">Methodology</div>
+      <h1>How the system works, end to end</h1>
+      <p>From raw sentence pairs to a trained bidirectional translation model — the
+         full data and training pipeline.</p>
+    </div>
+
+    <div class="card diagram-frame">
+      <div class="diagram-placeholder" id="diagram-placeholder">
+        <h3>Data flow diagram goes here</h3>
+        <p>
+          Export your draw.io diagram as a PNG or SVG, name it
+          <code>methodology-diagram.png</code>, and drop it into the
+          <code>assets/images/</code> folder — this placeholder will be replaced
+          automatically since the page already looks for that exact filename.
+        </p>
+      </div>
+    </div>
+
+    <div class="section-label">Pipeline</div>
+    <h2>Four stages, from raw text to trained model</h2>
+
+    <div class="pipeline">
+      <div class="pipeline-stage">
+        <div class="stage-num">1</div>
+        <div class="stage-content card" style="padding:24px;">
+          <h3>Data cleaning &amp; knowledge graph construction</h3>
+          <p>Raw Hindi–Maithili sentence pairs are cleaned and validated (script
+             checks, length filtering, deduplication). Each sentence pair is then
+             expanded into word-level translation triples — every Hindi word paired
+             with every Maithili word in the corresponding sentence — forming the
+             knowledge graph that the embedding stage learns from.</p>
+          <div class="stage-tags">
+            <span class="stage-tag">pandas</span>
+            <span class="stage-tag">regex cleaning</span>
+            <span class="stage-tag">triple generation</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-stage">
+        <div class="stage-num">2</div>
+        <div class="stage-content card" style="padding:24px;">
+          <h3>Knowledge graph embeddings</h3>
+          <p>Two complementary knowledge graph embedding models are trained on the
+             word-translation triples: <strong>TransE</strong>, which models
+             relationships as vector translations, and <strong>RotatE</strong>, which
+             models them as rotations in complex space. The two embedding spaces are
+             combined to initialize the translation model's word representations with
+             semantic relationship information, rather than starting from random
+             weights.</p>
+          <div class="stage-tags">
+            <span class="stage-tag">PyKEEN</span>
+            <span class="stage-tag">TransE</span>
+            <span class="stage-tag">RotatE</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-stage">
+        <div class="stage-num">3</div>
+        <div class="stage-content card" style="padding:24px;">
+          <h3>Sequence-to-sequence translation model</h3>
+          <p>An encoder–decoder architecture built on gated, layer-normalized recurrent blocks, 
+            initialized with the knowledge graph embeddings from stage 2. A multi-head attention
+             mechanism connects the decoder to the full encoder output at every generation step, 
+             with a residual connection and layer normalization for training stability.
+          </p>
+          <div class="stage-tags">
+            <span class="stage-tag">multi-head attention</span>
+            <span class="stage-tag">PyTorch</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-stage">
+        <div class="stage-num">4</div>
+        <div class="stage-content card" style="padding:24px;">
+          <h3>Training &amp; evaluation</h3>
+          <p>Trained with label-smoothed cross-entropy loss and the AdamW optimizer,
+             with gradient clipping for stability. The same architecture is trained
+             twice independently — once per direction (Hindi→Maithili and
+             Maithili→Hindi) — then evaluated on a held-out test set using BLEU, chrF,
+             chrF++, WER, CER, and METEOR.</p>
+          <div class="stage-tags">
+            <span class="stage-tag">AdamW</span>
+            <span class="stage-tag">label smoothing</span>
+            <span class="stage-tag">BLEU / chrF / WER / CER / METEOR</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>Hindi–Maithili NMT · Capstone Project</span>
+    <span>© 2026 Ashish Kumar</span>
+    <span>Built with PyTorch, PyKEEN &amp; FastAPI</span>
+  </div>
+</footer>
+
+<script>
+  // If methodology-diagram.png exists, swap it in for the placeholder.
+  const img = new Image();
+  img.onload = () => {
+    document.getElementById("diagram-placeholder").outerHTML =
+      `<img src="assets/images/methodology-diagram.png" alt="System data flow diagram" style="width:100%; height:auto; border-radius: 12px;">`;
+  };
+  img.src = "assets/images/methodology-diagram.png";
+</script>
+</body>
+</html>

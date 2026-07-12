@@ -1,0 +1,10 @@
+{
+  "direction": "hin2mai",
+  "MAX_LEN_SRC": 13,
+  "MAX_LEN_TGT": 13,
+  "src_vocab": 8323,
+  "tgt_vocab": 6878,
+  "KG_DIM": 256,
+  "HIDDEN_DIM": 256,
+  "EMB_PROJ_DIM": 256
+}
