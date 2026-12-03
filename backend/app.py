@@ -81,6 +81,18 @@ def translate(req: TranslateRequest):
     return TranslateResponse(translation=result, direction=req.direction, source=req.text)
 
 
+# /translate only accepts POST. Without this route, a GET (or PUT/PATCH/DELETE)
+# to /translate falls through to the static-file mount registered last, which
+# answers 404. Returning 405 with an Allow header is the correct HTTP behaviour.
+@app.api_route("/translate", methods=["GET", "PUT", "PATCH", "DELETE"], include_in_schema=False)
+def translate_wrong_method():
+    raise HTTPException(
+        status_code=405,
+        detail="Method not allowed. Use POST /translate.",
+        headers={"Allow": "POST"},
+    )
+
+
 @app.get("/metrics/{direction}")
 def get_metrics(direction: str):
     if direction not in ("hin2mai", "mai2hin"):
